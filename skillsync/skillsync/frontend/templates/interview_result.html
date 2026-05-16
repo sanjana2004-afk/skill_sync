@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Interview Results - SKILLSYNC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="result-container">
+        <div class="result-header">
+            <h2>Interview Complete!</h2>
+            <p>Here is your performance summary for the {{ interview.job_role }} role
+            {% if interview.company %} at {{ interview.company }}{% endif %}
+            ({{ interview.interview_type }}).
+            </p>
+        </div>
+
+        <div class="score-card">
+            <div class="score-circle">
+                <span class="score-value">{{ interview.score|int }}</span>
+                <span class="score-label">Score</span>
+            </div>
+            <div class="feedback-content">
+                <h3>Overall AI Feedback</h3>
+                <p>{{ interview.feedback }}</p>
+            </div>
+        </div>
+
+        {% if interview.qa_pairs %}
+        <div class="detailed-feedback" style="text-align: left; margin-bottom: 3rem;">
+            <h3>Detailed Q&A Feedback</h3>
+            {% for qa in interview.qa_pairs %}
+            <div class="qa-item" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 1rem;">
+                <p><strong>Q:</strong> {{ qa.question }}</p>
+                {% if qa.answer %}
+                <p style="color: var(--text-muted); margin-top: 0.5rem;"><strong>Your Answer:</strong> {{ qa.answer }}</p>
+                {% endif %}
+                {% if qa.feedback %}
+                <p style="color: var(--primary); margin-top: 0.5rem;"><strong>AI Feedback:</strong> {{ qa.feedback }}</p>
+                {% endif %}
+                {% if qa.score %}
+                <span class="badge" style="background: var(--success); color: white; padding: 0.2rem 0.5rem; border-radius: 4px; display: inline-block; margin-top: 0.5rem;">Score: {{ qa.score }}/10</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="action-buttons">
+            {% if not is_shared %}
+            <button onclick="copyShareLink()" class="btn btn-secondary" id="shareBtn">Share Results</button>
+            <a href="/interview" class="btn btn-outline">Back to Dashboard</a>
+            <a href="/interview/new" class="btn btn-primary">Start New Session</a>
+            {% else %}
+            <a href="/" class="btn btn-primary">Join SkillSync</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function copyShareLink() {
+        const url = window.location.origin + '/interview/share/{{ interview.share_uuid }}';
+        navigator.clipboard.writeText(url).then(() => {
+            const btn = document.getElementById('shareBtn');
+            btn.innerText = 'Copied!';
+            setTimeout(() => { btn.innerText = 'Share Results'; }, 2000);
+        });
+    }
+</script>
+
+{% block extra_css %}
+<style>
+    .result-container {
+        max-width: 800px;
+        margin: 4rem auto;
+        text-align: center;
+    }
+
+    .result-header {
+        margin-bottom: 3rem;
+    }
+
+    .score-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        padding: 3rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .score-circle {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 4px solid var(--success);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--success);
+    }
+
+    .score-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .score-label {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .feedback-content {
+        text-align: left;
+        width: 100%;
+    }
+
+    .feedback-content h3 {
+        color: var(--primary);
+        margin-bottom: 1rem;
+    }
+
+    .action-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+    }
+</style>
+{% endblock %}
+{% endblock %}

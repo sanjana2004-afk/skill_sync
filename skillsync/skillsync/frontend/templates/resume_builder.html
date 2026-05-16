@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Resume - SKILLSYNC{% endblock %}
+
+{% block content %}
+<div class="builder-container">
+    <aside class="builder-sidebar">
+        <div class="sidebar-header">
+            <h3>Resume Sections</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <button class="nav-item active" data-section="personal">Personal Info</button>
+            <button class="nav-item" data-section="education">Education</button>
+            <button class="nav-item" data-section="experience">Experience</button>
+            <button class="nav-item" data-section="skills">Skills</button>
+        </nav>
+        <div class="sidebar-actions">
+            <button id="aiGenerateBtn" class="btn btn-secondary btn-block"
+                style="margin-bottom: 0.5rem; background: linear-gradient(135deg, var(--secondary), var(--accent)); color: white;">✨
+                Generate with AI</button>
+            <button id="atsCheckBtn" class="btn btn-outline btn-block" style="margin-bottom: 0.5rem; border-color: var(--secondary); color: var(--secondary);">🎯 ATS Check</button>
+            <button id="saveBtn" class="btn btn-primary btn-block">Save Changes</button>
+            <a href="/resume" class="btn btn-outline btn-block" style="text-align: center; margin-top: 0.5rem;">Back to
+                List</a>
+        </div>
+    </aside>
+
+    <main class="builder-content">
+        <div class="form-section active" id="personal">
+            <h2>Personal Information</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="resume-input" data-path="personal_info.name"
+                        value="{{ resume.content.personal_info.get('name', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" class="resume-input" data-path="personal_info.email"
+                        value="{{ resume.content.personal_info.get('email', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" class="resume-input" data-path="personal_info.phone"
+                        value="{{ resume.content.personal_info.get('phone', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>LinkedIn</label>
+                    <input type="text" class="resume-input" data-path="personal_info.linkedin"
+                        value="{{ resume.content.personal_info.get('linkedin', '') }}">
+                </div>
+                <div class="form-group full-width">
+                    <label>Summary</label>
+                    <textarea class="resume-input" data-path="personal_info.summary"
+                        rows="4">{{ resume.content.personal_info.get('summary', '') }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section" id="education">
+            <h2>Education</h2>
+            <p class="text-muted">Add your educational background</p>
+            <!-- Dynamic education fields will go here -->
+            <div class="dynamic-list" id="educationList"></div>
+            <button class="btn btn-outline" onclick="addEducation()">+ Add Education</button>
+        </div>
+
+        <div class="form-section" id="experience">
+            <h2>Experience</h2>
+            <p class="text-muted">Add your work experience</p>
+            <!-- Dynamic experience fields will go here -->
+            <div class="dynamic-list" id="experienceList"></div>
+            <button class="btn btn-outline" onclick="addExperience()">+ Add Experience</button>
+        </div>
+
+        <div class="form-section" id="skills">
+            <h2>Skills</h2>
+            <p class="text-muted">Add your technical and soft skills</p>
+            <div class="form-group full-width">
+                <label>Skills (Comma separated)</label>
+                <textarea class="resume-input" data-path="skills"
+                    rows="4">{{ resume.content.skills|join(', ') if resume.content.skills is iterable else '' }}</textarea>
+            </div>
+        </div>
+    </main>
+
+    <aside class="builder-preview">
+        <div class="preview-header">
+            <h3>Live Preview</h3>
+            <div style="display: flex; gap: 0.5rem;">
+                <select id="templateSwitcher" class="form-control" style="padding: 0.2rem; border-radius: 4px; background: white; color: black;">
+                    <option value="modern" {% if resume.template_id == 'modern' %}selected{% endif %}>Modern</option>
+                    <option value="minimal" {% if resume.template_id == 'minimal' %}selected{% endif %}>Minimal</option>
+                    <option value="creative" {% if resume.template_id == 'creative' %}selected{% endif %}>Creative</option>
+                    <option value="academic" {% if resume.template_id == 'academic' %}selected{% endif %}>Academic</option>
+                </select>
+                <a href="/resume/{{ resume.id }}/download" target="_blank" class="btn btn-sm btn-outline"
+                    style="color: white; border-color: white;">Download PDF</a>
+            </div>
+        </div>
+        <div class="preview-content">
+            <!-- Real-time preview rendering -->
+            <div id="resumePreview" class="paper">
+                <h1 id="previewName">Your Name</h1>
+                <p id="previewContact">email@example.com | 123-456-7890</p>
+                <hr>
+                <div id="previewBody">
+                    <!-- Content -->
+                </div>
+            </div>
+        </div>
+    </aside>
+    </aside>
+</div>
+
+<!-- ATS Modal -->
+<div id="atsModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center;">
+    <div class="modal-content" style="background: var(--surface); padding: 2rem; border-radius: var(--radius); width: 600px; max-width: 90%; max-height: 90vh; overflow-y: auto;">
+        <h3>ATS Score Check</h3>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">Paste a job description below to see how well your resume matches.</p>
+        
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+            <textarea id="jobDescriptionText" class="resume-input" rows="6" placeholder="Paste job description here..."></textarea>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-bottom: 1.5rem;">
+            <button type="button" onclick="document.getElementById('atsModal').style.display='none'" class="btn btn-outline">Close</button>
+            <button type="button" class="btn btn-primary" id="runAtsBtn">Analyze</button>
+        </div>
+        
+        <div id="atsResults" style="display: none; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; border: 4px solid var(--success); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: var(--success);" id="atsScoreCircle">
+                    --%
+                </div>
+                <div>
+                    <h4 style="margin: 0; color: var(--text);">Match Score</h4>
+                    <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;" id="atsFeedbackText"></p>
+                </div>
+            </div>
+            
+            <h4 style="margin-bottom: 0.5rem; color: var(--error);">Missing Keywords</h4>
+            <div id="atsMissingKeywords" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                <!-- Keywords badges go here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_css %}
+<style>
+    .builder-container {
+        display: grid;
+        grid-template-columns: 250px 1fr 400px;
+        height: calc(100vh - 64px);
+        /* Subtract navbar height */
+        overflow: hidden;
+    }
+
+    .builder-sidebar {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    .sidebar-nav {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 2rem;
+    }
+
+    .nav-item {
+        text-align: left;
+        padding: 0.75rem 1rem;
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-radius: var(--radius);
+        transition: all 0.2s;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+        background: var(--background);
+        color: var(--primary);
+    }
+
+    .builder-content {
+        padding: 2rem;
+        overflow-y: auto;
+        background: var(--background);
+    }
+
+    .form-section {
+        display: none;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .form-section.active {
+        display: block;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .full-width {
+        grid-column: 1 / -1;
+    }
+
+    .resume-input {
+        width: 100%;
+        padding: 0.75rem;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        margin-top: 0.5rem;
+    }
+
+    .builder-preview {
+        background: #525659;
+        /* PDF viewer background color */
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .preview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: white;
+        margin-bottom: 1rem;
+    }
+
+    .preview-content {
+        flex: 1;
+        background: white;
+        color: black;
+        padding: 2rem;
+        overflow-y: auto;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .paper {
+        font-family: 'Times New Roman', Times, serif;
+    }
+
+    .paper h1 {
+        color: #333;
+        font-size: 24px;
+        margin-bottom: 5px;
+    }
+
+    .paper p {
+        color: #666;
+        font-size: 14px;
+    }
+    
+    /* Templates */
+    .paper.modern { font-family: 'Inter', sans-serif; }
+    .paper.minimal { font-family: 'Helvetica', sans-serif; max-width: 600px; margin: 0 auto; }
+    .paper.minimal h1 { font-weight: 300; letter-spacing: 2px; text-align: center; }
+    .paper.minimal #previewContact { text-align: center; }
+    .paper.creative { font-family: 'Outfit', sans-serif; border-left: 20px solid var(--primary); padding-left: 20px; }
+    .paper.academic { font-family: 'Times New Roman', serif; line-height: 1.6; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Simple tab switching
+    document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(btn.dataset.section).classList.add('active');
+        });
+    });
+
+    // Save functionality
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+        const inputs = document.querySelectorAll('.resume-input');
+        const content = {{ resume.content| tojson
+    }};
+
+    inputs.forEach(input => {
+        const path = input.dataset.path.split('.');
+        if (path.length === 1) {
+            if (path[0] === 'skills') {
+                content[path[0]] = input.value.split(',').map(s => s.trim());
+            } else {
+                content[path[0]] = input.value;
+            }
+        } else {
+            if (!content[path[0]]) content[path[0]] = {};
+            content[path[0]][path[1]] = input.value;
+        }
+    });
+
+    try {
+        const response = await fetch(window.location.href, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            alert('Saved successfully!');
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Error saving resume');
+    }
+    });
+
+    // AI Generation
+    document.getElementById('aiGenerateBtn').addEventListener('click', async () => {
+        const title = prompt("Enter the job title you are targeting (e.g., 'Senior Python Developer'):");
+        if (!title) return;
+
+        const btn = document.getElementById('aiGenerateBtn');
+        const originalText = btn.innerText;
+        btn.innerText = 'Generating...';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/resume/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ job_title: title })
+            });
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                const data = result.data;
+
+                // Update fields
+                if (data.summary) {
+                    const summaryInput = document.querySelector('[data-path="personal_info.summary"]');
+                    if (summaryInput) summaryInput.value = data.summary;
+                }
+
+                if (data.skills && Array.isArray(data.skills)) {
+                    const skillsInput = document.querySelector('[data-path="skills"]');
+                    if (skillsInput) skillsInput.value = data.skills.join(', ');
+                }
+
+                alert('AI content generated! Please review and save.');
+                // Trigger save to persist changes
+                document.getElementById('saveBtn').click();
+            } else {
+                alert('Error generating content: ' + result.message);
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Error connecting to AI service');
+        } finally {
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    });
+    });
+
+    // Template Switcher
+    document.getElementById('templateSwitcher').addEventListener('change', function() {
+        const preview = document.getElementById('resumePreview');
+        preview.className = 'paper ' + this.value;
+    });
+    // Set initial template
+    document.getElementById('templateSwitcher').dispatchEvent(new Event('change'));
+
+    // ATS Check Modal
+    document.getElementById('atsCheckBtn').addEventListener('click', () => {
+        document.getElementById('atsModal').style.display = 'flex';
+    });
+
+    document.getElementById('runAtsBtn').addEventListener('click', async () => {
+        const jd = document.getElementById('jobDescriptionText').value;
+        if (!jd.trim()) {
+            alert('Please paste a job description first.');
+            return;
+        }
+
+        const btn = document.getElementById('runAtsBtn');
+        const originalText = btn.innerText;
+        btn.innerText = 'Analyzing...';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/resume/{{ resume.id }}/ats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ job_description: jd })
+            });
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                const data = result.data;
+                document.getElementById('atsResults').style.display = 'block';
+                
+                const circle = document.getElementById('atsScoreCircle');
+                circle.innerText = data.match_percentage + '%';
+                
+                // Color coding
+                if(data.match_percentage >= 80) circle.style.borderColor = 'var(--success)';
+                else if(data.match_percentage >= 60) circle.style.borderColor = '#f59e0b';
+                else circle.style.borderColor = 'var(--error)';
+                circle.style.color = circle.style.borderColor;
+                
+                document.getElementById('atsFeedbackText').innerText = data.feedback || '';
+                
+                const keywordsDiv = document.getElementById('atsMissingKeywords');
+                keywordsDiv.innerHTML = '';
+                if (data.missing_keywords && Array.isArray(data.missing_keywords)) {
+                    data.missing_keywords.forEach(kw => {
+                        const span = document.createElement('span');
+                        span.innerText = kw;
+                        span.style.background = 'rgba(239, 68, 68, 0.1)';
+                        span.style.color = 'var(--error)';
+                        span.style.padding = '0.25rem 0.5rem';
+                        span.style.borderRadius = '4px';
+                        span.style.fontSize = '0.85rem';
+                        keywordsDiv.appendChild(span);
+                    });
+                }
+            } else {
+                alert('Error: ' + result.message);
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Error running ATS check');
+        } finally {
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

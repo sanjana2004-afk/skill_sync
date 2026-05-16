@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Mock Interviews - SKILLSYNC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <h2>My Mock Interviews</h2>
+        <a href="/interview/new" class="btn btn-primary">Start New Interview</a>
+    </div>
+
+    {% if interviews %}
+    
+    <!-- Progress Dashboard -->
+    <div class="dashboard-stats" style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; margin-bottom: 2rem;">
+        <div class="stat-card" style="background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+            <h3 style="color: var(--text-muted); font-size: 1rem; margin-bottom: 1rem;">Total Interviews</h3>
+            <div style="font-size: 3rem; font-weight: 700; color: var(--primary);">{{ interviews|length }}</div>
+            
+            {% set total_score = namespace(value=0) %}
+            {% for i in interviews %}
+                {% set total_score.value = total_score.value + i.score %}
+            {% endfor %}
+            <h3 style="color: var(--text-muted); font-size: 1rem; margin: 1.5rem 0 0.5rem 0;">Average Score</h3>
+            <div style="font-size: 2rem; font-weight: 700; color: var(--success);">{{ (total_score.value / interviews|length)|round|int }}%</div>
+        </div>
+        
+        <div class="chart-card" style="background: var(--surface); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border);">
+            <canvas id="scoreChart"></canvas>
+        </div>
+    </div>
+    <div class="interview-list">
+        {% for interview in interviews %}
+        <div class="interview-card">
+            <div class="interview-info">
+                <h3>{{ interview.job_role }}</h3>
+                <p class="interview-date">Date: {{ interview.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            </div>
+            <div class="interview-score">
+                <span class="score-badge">{{ interview.score|int }}%</span>
+                <a href="/interview/share/{{ interview.share_uuid }}" class="btn btn-sm btn-outline">View Details</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>You haven't practiced any interviews yet.</p>
+        <a href="/interview/new" class="btn btn-primary">Start Practice</a>
+    </div>
+    {% endif %}
+</div>
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .interview-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .interview-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.2s ease;
+    }
+
+    .interview-card:hover {
+        transform: translateX(5px);
+        border-color: var(--primary);
+    }
+
+    .interview-info h3 {
+        font-size: 1.25rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .interview-date {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+
+    .interview-score {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .score-badge {
+        background: rgba(16, 185, 129, 0.1);
+        color: var(--success);
+        padding: 0.25rem 0.75rem;
+        border-radius: 2rem;
+        font-weight: 600;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem;
+        background: var(--surface);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+    }
+
+    .empty-state p {
+        margin-bottom: 1.5rem;
+        color: var(--text-muted);
+    }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    {% if interviews %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('scoreChart').getContext('2d');
+        
+        // Reverse array for chronological order
+        const data = [
+            {% for i in interviews|reverse %}
+            {
+                date: "{{ i.created_at.strftime('%b %d') }}",
+                score: {{ i.score|int }},
+                role: "{{ i.job_role }}"
+            },
+            {% endfor %}
+        ];
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.map(d => d.date),
+                datasets: [{
+                    label: 'Interview Score',
+                    data: data.map(d => d.score),
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#4f46e5',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const dp = data[context.dataIndex];
+                                return dp.role + ': ' + dp.score + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                        ticks: { color: '#9ca3af' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#9ca3af' }
+                    }
+                }
+            }
+        });
+    });
+    {% endif %}
+</script>
+{% endblock %}
+{% endblock %}

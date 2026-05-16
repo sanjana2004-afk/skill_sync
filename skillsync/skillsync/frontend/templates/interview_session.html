@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}Video Interview - SKILLSYNC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="video-session-container">
+        <div class="interview-header">
+            <div class="progress-info">
+                <span class="badge">Question {{ index }} of {{ total }}</span>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ (index / total) * 100 }}%"></div>
+                </div>
+            </div>
+            <button id="endSessionBtn" class="btn btn-outline btn-sm">End Session</button>
+        </div>
+
+        <div class="video-grid">
+            <!-- AI Interviewer (Teacher) -->
+            <div class="video-card interviewer-card">
+                <div class="avatar-container">
+                    <div class="avatar-circle">
+                        <span class="avatar-emoji">👩‍🏫</span>
+                    </div>
+                    <div class="audio-waves" id="audioWaves">
+                        <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                </div>
+                <div class="video-label">AI Interviewer</div>
+            </div>
+
+            <!-- User Webcam -->
+            <div class="video-card user-card">
+                <video id="userVideo" autoplay playsinline muted></video>
+                <div class="video-label">You</div>
+                <div class="mic-status" id="micStatus">
+                    <span class="mic-icon">🎤</span> <span id="micText">Listening...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="interaction-area">
+            <h2 class="question-text" id="questionText">{{ question }}</h2>
+
+            <div class="controls">
+                <button id="startAnswerBtn" class="btn btn-primary">
+                    <span class="icon">🎤</span> Start Answering
+                </button>
+                <button id="stopAnswerBtn" class="btn btn-secondary" style="display: none;">
+                    <span class="icon">⏹️</span> Stop & Submit
+                </button>
+                <button id="repeatQuestionBtn" class="btn btn-outline">
+                    <span class="icon">🔄</span> Repeat Question
+                </button>
+            </div>
+
+            <div class="transcript-box" id="transcriptBox" style="display: none;">
+                <p class="transcript-label">Your Answer:</p>
+                <p id="transcriptText"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_css %}
+<style>
+    .video-session-container {
+        max-width: 1000px;
+        margin: 2rem auto;
+    }
+
+    .interview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .progress-info {
+        flex: 1;
+        margin-right: 2rem;
+    }
+
+    .progress-bar {
+        height: 6px;
+        background: var(--surface);
+        border-radius: 3px;
+        margin-top: 0.5rem;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: var(--primary);
+        transition: width 0.3s ease;
+    }
+
+    .video-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .video-card {
+        background: #000;
+        border-radius: 1rem;
+        aspect-ratio: 16/9;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--border);
+    }
+
+    .interviewer-card {
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .avatar-circle {
+        width: 120px;
+        height: 120px;
+        background: var(--background);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 4rem;
+        border: 4px solid var(--primary);
+        position: relative;
+        z-index: 2;
+    }
+
+    .audio-waves {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+        margin-top: 1rem;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+
+    .audio-waves.speaking {
+        opacity: 1;
+    }
+
+    .audio-waves span {
+        display: block;
+        width: 4px;
+        background: var(--primary);
+        border-radius: 2px;
+        animation: wave 1s infinite ease-in-out;
+    }
+
+    .audio-waves span:nth-child(1) {
+        animation-delay: 0.0s;
+        height: 10px;
+    }
+
+    .audio-waves span:nth-child(2) {
+        animation-delay: 0.1s;
+        height: 20px;
+    }
+
+    .audio-waves span:nth-child(3) {
+        animation-delay: 0.2s;
+        height: 15px;
+    }
+
+    .audio-waves span:nth-child(4) {
+        animation-delay: 0.3s;
+        height: 25px;
+    }
+
+    .audio-waves span:nth-child(5) {
+        animation-delay: 0.4s;
+        height: 12px;
+    }
+
+    @keyframes wave {
+
+        0%,
+        100% {
+            transform: scaleY(1);
+        }
+
+        50% {
+            transform: scaleY(2);
+        }
+    }
+
+    #userVideo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+        /* Mirror effect */
+    }
+
+    .video-label {
+        position: absolute;
+        bottom: 1rem;
+        left: 1rem;
+        background: rgba(0, 0, 0, 0.6);
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.875rem;
+        color: white;
+        backdrop-filter: blur(4px);
+    }
+
+    .mic-status {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        background: rgba(239, 68, 68, 0.9);
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.875rem;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+
+    .mic-status.active {
+        opacity: 1;
+        animation: pulse 2s infinite;
+    }
+
+    .interaction-area {
+        text-align: center;
+        background: var(--surface);
+        padding: 2rem;
+        border-radius: 1rem;
+        border: 1px solid var(--border);
+    }
+
+    .question-text {
+        font-size: 1.5rem;
+        margin-bottom: 2rem;
+        min-height: 3.6rem;
+    }
+
+    .controls {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .transcript-box {
+        background: var(--background);
+        padding: 1rem;
+        border-radius: 0.5rem;
+        text-align: left;
+        margin-top: 1rem;
+        border: 1px solid var(--border);
+    }
+
+    .transcript-label {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+    }
+
+    @media (max-width: 768px) {
+        .video-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const questionText = "{{ question }}";
+    let recognition;
+    let isRecording = false;
+    let finalTranscript = '';
+
+    // Initialize Webcam
+    async function initWebcam() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            const video = document.getElementById('userVideo');
+            video.srcObject = stream;
+        } catch (err) {
+            console.error("Error accessing webcam:", err);
+            alert("Could not access webcam. Please allow camera permissions.");
+        }
+    }
+
+    // Text to Speech (The Teacher)
+    function speakQuestion() {
+        if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(questionText);
+            // Try to find a female voice for the "teacher" persona
+            const voices = window.speechSynthesis.getVoices();
+            const femaleVoice = voices.find(voice => voice.name.includes('Female') || voice.name.includes('Google US English'));
+            if (femaleVoice) utterance.voice = femaleVoice;
+
+            utterance.rate = 0.9;
+            utterance.pitch = 1.1;
+
+            const waves = document.getElementById('audioWaves');
+
+            utterance.onstart = () => waves.classList.add('speaking');
+            utterance.onend = () => waves.classList.remove('speaking');
+
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    // Speech to Text (The Student)
+    function initSpeechRecognition() {
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                document.getElementById('micStatus').classList.add('active');
+                document.getElementById('startAnswerBtn').style.display = 'none';
+                document.getElementById('stopAnswerBtn').style.display = 'inline-flex';
+                document.getElementById('transcriptBox').style.display = 'block';
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                document.getElementById('micStatus').classList.remove('active');
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+                document.getElementById('transcriptText').innerText = finalTranscript + interimTranscript;
+            };
+        } else {
+            alert("Speech recognition not supported in this browser. Please use Chrome.");
+            document.getElementById('startAnswerBtn').disabled = true;
+        }
+    }
+
+    // Event Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+        initWebcam();
+        initSpeechRecognition();
+
+        // Small delay before speaking to allow page load
+        setTimeout(speakQuestion, 1000);
+    });
+
+    document.getElementById('startAnswerBtn').addEventListener('click', () => {
+        finalTranscript = '';
+        recognition.start();
+    });
+
+    document.getElementById('stopAnswerBtn').addEventListener('click', async () => {
+        recognition.stop();
+        document.getElementById('stopAnswerBtn').innerText = 'Submitting...';
+        document.getElementById('stopAnswerBtn').disabled = true;
+
+        // Submit answer
+        try {
+            const formData = new FormData();
+            formData.append('answer', document.getElementById('transcriptText').innerText);
+
+            const response = await fetch('/interview/answer', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+            if (result.status === 'success') {
+                window.location.reload();
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Error submitting answer');
+        }
+    });
+
+    document.getElementById('repeatQuestionBtn').addEventListener('click', speakQuestion);
+
+    document.getElementById('endSessionBtn').addEventListener('click', () => {
+        if (confirm('Are you sure you want to end the session?')) {
+            window.location.href = '/interview/complete';
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

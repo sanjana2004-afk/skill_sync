@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Start Interview - SKILLSYNC{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="auth-container">
+        <h2>Start Mock Interview</h2>
+        <p class="auth-subtitle">Configure your interview session</p>
+
+        <form method="POST" class="auth-form">
+            <div class="form-group">
+                <label for="job_role">Target Job Role</label>
+                <input type="text" id="job_role" name="job_role" placeholder="e.g. Product Manager, Data Scientist"
+                    required>
+                <p class="help-text">AI will generate questions specific to this role.</p>
+            </div>
+            
+            <div class="form-group">
+                <label for="company">Target Company (Optional)</label>
+                <input type="text" id="company" name="company" placeholder="e.g. Google, Amazon">
+                <p class="help-text">Questions will be tailored to the company's style if provided.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="interview_type">Interview Type</label>
+                <select id="interview_type" name="interview_type" class="form-control" style="width: 100%; padding: 0.75rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); color: var(--text);">
+                    <option value="Technical">Technical Round</option>
+                    <option value="HR">HR / Behavioral Round</option>
+                </select>
+            </div>
+
+            <div class="info-box">
+                <h4>How it works</h4>
+                <ul>
+                    <li>AI generates 5 relevant questions</li>
+                    <li>You answer each question</li>
+                    <li>Get instant feedback and scoring</li>
+                </ul>
+            </div>
+
+            <button type="submit" id="startBtn" class="btn btn-primary btn-block">Start Session</button>
+        </form>
+    </div>
+</div>
+
+{% block extra_css %}
+<style>
+    /* existing styles... */
+    .auth-container {
+        max-width: 500px;
+        margin: 4rem auto;
+        padding: 2rem;
+        background: var(--surface);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+    }
+    .auth-subtitle {
+        color: var(--text-muted);
+        margin-bottom: 2rem;
+    }
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+    }
+    .form-group input {
+        width: 100%;
+        padding: 0.75rem;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--background);
+        color: var(--text);
+        font-family: inherit;
+    }
+    .help-text {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-top: 0.5rem;
+    }
+    .info-box {
+        background: rgba(79, 70, 229, 0.1);
+        border: 1px solid rgba(79, 70, 229, 0.2);
+        border-radius: var(--radius);
+        padding: 1rem;
+        margin-bottom: 2rem;
+    }
+    .info-box h4 {
+        color: var(--primary);
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+    }
+    .info-box ul {
+        padding-left: 1.5rem;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+    .btn-block {
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelector('.auth-form').addEventListener('submit', function() {
+        const btn = document.getElementById('startBtn');
+        btn.innerHTML = '<span>Generating AI Interview... Please Wait 🤖</span>';
+        btn.style.opacity = '0.7';
+        btn.style.pointerEvents = 'none';
+    });
+</script>
+{% endblock %}
+{% endblock %}
